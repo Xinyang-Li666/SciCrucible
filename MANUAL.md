@@ -77,7 +77,7 @@ python -B scripts/material_dataset.py query --dataset <库根> --record-id <ID> 
 
 正式适配器是 SciCrucibleClient.execute，MCP 外层是 SciCrucibleTools。绑定项 knowledge.scicrucible_project_root 指向安装根，knowledge.scicrucible_python 指向该虚拟环境 Python；同时配置允许的数据库/来源/工件目录，不能只改根路径就声称联通。
 
-trial 的 first_release_bound_read 只开放 capabilities/query，且正式策略限制 summary query；记录选择可能 ACCESS_DENIED。probe/expand/export 属于客户端适配器路径，不代表 trial 端全部开放。export 适配器要求 requirements_ref ArtifactRef，且 output_dir 位于允许的 artifact_root。精确调用例与联验状态以接入指南/回执为准。
+trial 的 first_release_bound_read 只开放 capabilities/query，且正式策略限制 summary query；记录选择可能 ACCESS_DENIED。probe/expand/export 属于客户端适配器路径，不代表 trial 端全部开放。export 适配器要求 requirements_ref ArtifactRef，且 output_dir 位于允许的 artifact_root。使用修订安装版的正式导入入口发布冻结导出时，传入证据清单 `--source-evidence` 并显式绑定原件目录，可从记录详情打开 PDF 原页。旧快照需补录对应来源信息。完整调用与版本边界见[接入指南](docs/agent-quickstart.md)。
 
 ## 外部服务何时配置
 

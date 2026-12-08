@@ -26,7 +26,7 @@ source 仅用于根目录后备推导，显式 project_root 优先。trial 的�
 
 trial 的 dataset 为相对 root 的路径，客户端 dataset 请求使用明确库路径。改配置后先检查 capabilities，再在允许的项目 pin 下发 summary query。若库不在允许路径、source_kind 未支持或策略拒绝，停止并报告，不能改成生产库求通过。
 
-trial 正式入口 first_release_bound_read 的只读路由为 capabilities/query，策略仅允许 summary query；带记录选择可能返回 ACCESS_DENIED。probe/expand/export 属于适配器路径，未有实际回执前一律标未联验。export 适配器需要 requirements_ref 为 ArtifactRef，且 output_dir 在允许 artifact_root 内。
+trial 正式入口 first_release_bound_read 的只读路由为 capabilities/query，策略仅允许 summary query；带记录选择可能返回 ACCESS_DENIED。probe/expand/export 已在客户端适配器联验，Windows 实时入口仍只允许汇总。修订安装版的导入和原页回查使用冻结导出，发布时以 `--source-evidence` 提供证据清单，并显式绑定 PDF 来源目录。export 适配器需要 requirements_ref 为 ArtifactRef，且 output_dir 在允许 artifact_root 内。
 
 数据库 query 的 columns 与 where 使用 JSON Pointer；evidence_query expand 使用 dotted 路径。候选 read_args 优先原样使用，不猜 source ID。响应必须核对 status、返回/匹配数、截断和来源定位。
 

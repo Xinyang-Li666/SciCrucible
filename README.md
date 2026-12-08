@@ -31,7 +31,7 @@
 
 包中只包含通用代码、配置和合成样例。三个现有材料库、共享 wiki、私人 PDF、逐篇规则、凭据、授权账本、浏览器登录态均不随包。候选不承诺读取所有现有生产库的 source_kind；未支持类型应明确拒绝。
 
-CLI 已存在与工作台完成联验是不同状态。正式工作台 trial 只读路由有限，记录级读取、probe/expand/export 的适配器状态须看独立回执，不以命令存在代替联验。
+Windows 修订试装版已用合成数据验证导入、详情与 PDF 原页回查。实时查询仅提供汇总。版本和来源绑定要求见[候选验收说明](docs/release-candidate-notes.md)。
 
 历史与候选变更见 [CHANGELOG](CHANGELOG.md)。许可为 [GPL v3](LICENSE)。
 

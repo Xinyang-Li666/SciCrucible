@@ -1,10 +1,10 @@
-# SciCrucible v2.1.0-rc.1 用户手册
+# SciCrucible v2.1.0 用户手册
 
-本手册针对本地隔离候选。它未公开推送；先查看 [发布状态](docs/release-status.md)，不要把旧版公开 main 与本候选混用。
+本手册适用于 v2.1.0。安装前可查看 [发布状态](docs/release-status.md) 和工作台兼容范围。
 
 ## 安装、Python 与数据目录
 
-解压候选到自己的安装目录，在该目录执行（Windows PowerShell）：
+从 [GitHub Release](https://github.com/Xinyang-Li666/SciCrucible/releases/tag/v2.1.0) 下载源码包并解压到自己的安装目录，在该目录执行（Windows PowerShell）：
 
 ```powershell
 py -3.11 -m venv .venv
@@ -35,7 +35,7 @@ rule.json 的 pattern 为可替换正则，需命名组 label/value/unit/tempera
 
 ## 用自己的 PDF 与字段配置建库
 
-本候选核心命令为 init、template、prepare、stage、commit、export、query、capabilities；以实际 `--help` 为准。prepare 自动生成 review-request.json，不需要另外猜造 review-request 子命令。
+本版核心命令为 init、template、prepare、stage、commit、export、query、capabilities；以实际 `--help` 为准。prepare 自动生成 review-request.json，不需要另外猜造 review-request 子命令。
 
 1. 预检 PDF：`python -B scripts/ingest_prepare.py <自己的PDF>`。预检仅给页数/文本/DOI警告，不代表已提取科学事实。固定 PDF 和解析文本哈希、解析版本、文档/snapshot ID。
 2. 配置领域 profile（目标性质、单位、关键条件、可空性）和 mapping（原字段 JSON Pointer）。examples/synthetic-materials 中的配置只说明合成样例，不是任意领域的科学标准。
@@ -81,7 +81,7 @@ trial 的 first_release_bound_read 只开放 capabilities/query，且正式策�
 
 ## 外部服务何时配置
 
-人工离线路径不需要模型服务。真实自动提取/复核前先核候选是否支持该入口，再配置模型提供方、凭据、授权与预算；本候选不发布完整 collection/MP/实验模型写入管线。不得把未支持路径自动补装或转生产库。
+人工离线路径不需要模型服务。真实自动提取/复核前先核本版是否支持该入口，再配置模型提供方、凭据、授权与预算；本版不发布完整 collection/MP/实验模型写入管线。不得把未支持路径自动补装或转生产库。
 
 下载工具可选安装 requests、pymupdf；浏览器另需 playwright 和本机浏览器。Elsevier 使用 ELSEVIER_API_KEY，Unpaywall 使用 UNPAYWALL_EMAIL，缺失明确跳过或拒绝；见 [下载手册](docs/paper-download.md)。期刊表读取可选 openpyxl，发现工具按需配置，不是本地建库前置。
 
@@ -89,6 +89,6 @@ trial 的 first_release_bound_read 只开放 capabilities/query，且正式策�
 
 一篇/小批次一会话，完成后用 session_handoff.py write 留交接；下一批全新会话先 check 再读 next_command。模型调用、额度、门禁放宽、正式入库各守授权；只发送 pending，不发 held，失败不自动重试，conflict/insufficient 不自动重问。本次只允许合成验收入库，不授权生产数据写入。
 
-测试和工作台联验分开报告。尚未取得实际回执的步骤保持未联验。最终本地候选供用户确认；禁止推送、创建 Release 或修改现有标签。
+测试结果、已联验的工作台版本和剩余限制见[版本验收说明](docs/release-candidate-notes.md)。
 
 正式用户库必须位于安装目录的 `database/datasets/<id>`；合成 demo 的 output 使用系统临时目录中的全新子目录（Python 可用 `tempfile.gettempdir()` 获取）。dataset 门禁不支持任意外部持久目录，勿通过放宽门禁迁就路径。来源、提取与 prepared 可使用另建的合理目录，但仍遵守输出/来源重叠检查。

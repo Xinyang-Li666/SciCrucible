@@ -1,10 +1,10 @@
-# v2.1.0-rc.1 Agent 接入与验证
+# v2.1.0 Agent 接入与验证
 
-先读 [手册](../MANUAL.md) 与 [发布状态](release-status.md)。此为本地候选，不是已公开版本；三个生产材料库与共享 wiki 均不随包。
+先读 [手册](../MANUAL.md) 与 [发布状态](release-status.md)。三个独立分发的材料库与共享 wiki 均不随包。
 
 ## 独立安装验证
 
-从候选安装根创建 Python 3.11+ venv，安装 requirements-dataset.txt；将所选解释器的绝对路径用于所有命令。先执行 material_dataset.py capabilities，再运行 examples/synthetic-materials/demo.py --output <系统临时目录下的全新子目录> --approve-synthetic 并检查 receipt.json。此标志只模拟合成审核，不证明真实人工审阅或科研准确率。
+从 v2.1.0 安装根创建 Python 3.11+ venv，安装 requirements-dataset.txt；将所选解释器的绝对路径用于所有命令。先执行 material_dataset.py capabilities，再运行 examples/synthetic-materials/demo.py --output <系统临时目录下的全新子目录> --approve-synthetic 并检查 receipt.json。此标志只模拟合成审核，不证明真实人工审阅或科研准确率。
 
 自己的 PDF 用 public_pdf_extract.py 绑定可替换 regex 配置生成候选，再 prepare、逐字段人工核对请求、stage、授权 commit、export。详细命令见手册，禁止复制合成批准标志为生产审核捷径。
 
@@ -32,7 +32,7 @@ trial 正式入口 first_release_bound_read 的只读路由为 capabilities/quer
 
 ## Agent 工作纪律
 
-读取项目 .agents/skills 中同名技能，技能不能扩大本候选 CLI 支持范围。主代理冻结审计与执行计划，执行者按范围操作，主代理独立验收。失败与未支持源类型如实报告，不修改生产库、不外发私人证据、不将命令存在写成联验通过。
+读取项目 .agents/skills 中同名技能，技能不能扩大本版 CLI 支持范围。主代理冻结审计与执行计划，执行者按范围操作，主代理独立验收。失败与未支持源类型如实报告，不修改生产库、不外发私人证据、不将命令存在写成联验通过。
 
 ## 客户端 export 的工件引用
 

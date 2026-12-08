@@ -15,12 +15,12 @@ py -3.11 -m venv .venv
 
 其他平台使用 Python 3.11+ 的 `python -m venv .venv` 与 `.venv/bin/python`。核心 PDF 依赖为 PyMuPDF；包管理安装本身需要网络，核心数据流程可离线执行。选定同一个绝对 Python 路径供 CLI 和工作台使用，避免宿主 Python 缺依赖。
 
-数据库根目录由每次 `--dataset` 显式指定。原始 PDF、冻结文本、prepared、stage、export 使用明确且相互隔离的目录，输出选全新目录，不覆盖历史运行；输出路径还受来源重叠和工作台 artifact_root 约束。三个现有材料库与共享 wiki 不随包，不能把本地已有科研数据当作新安装附带内容。
+数据库根目录由每次 `--dataset` 显式指定，正式库限安装根下 database/datasets/<id>，系统临时目录仅用于合成验收。原始 PDF、冻结文本、prepared、stage、export 使用明确且相互隔离的目录，输出选全新目录，不覆盖历史运行；输出路径还受来源重叠和工作台 artifact_root 约束。三个现有材料库与共享 wiki 不随包，不能把本地已有科研数据当作新安装附带内容。
 
 ## 合成验收与自己的 PDF 候选提取
 
 ```text
-python -B examples/synthetic-materials/demo.py --output <全新验收目录> --approve-synthetic
+python -B examples/synthetic-materials/demo.py --output <系统临时目录下的全新子目录> --approve-synthetic
 ```
 
 脚本生成合成 PDF，检验待审导出为零、显式模拟批准后导出一条、重复提交不重复，并生成 receipt.json。`--approve-synthetic` 是合成验收模拟，不是真实人工审阅，禁止用于替代生产审核。不加该标志时停在 awaiting_human_review，生成 human-response-template.json 与 prepared/review-request.json，供逐项人工填写。
@@ -90,3 +90,5 @@ trial 的 first_release_bound_read 只开放 capabilities/query，且正式策�
 一篇/小批次一会话，完成后用 session_handoff.py write 留交接；下一批全新会话先 check 再读 next_command。模型调用、额度、门禁放宽、正式入库各守授权；只发送 pending，不发 held，失败不自动重试，conflict/insufficient 不自动重问。本次只允许合成验收入库，不授权生产数据写入。
 
 测试和工作台联验分开报告。尚未取得实际回执的步骤保持未联验。最终本地候选供用户确认；禁止推送、创建 Release 或修改现有标签。
+
+正式用户库必须位于安装目录的 `database/datasets/<id>`；合成 demo 的 output 使用系统临时目录中的全新子目录（Python 可用 `tempfile.gettempdir()` 获取）。dataset 门禁不支持任意外部持久目录，勿通过放宽门禁迁就路径。来源、提取与 prepared 可使用另建的合理目录，但仍遵守输出/来源重叠检查。

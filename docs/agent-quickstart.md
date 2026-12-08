@@ -4,7 +4,7 @@
 
 ## 独立安装验证
 
-从候选安装根创建 Python 3.11+ venv，安装 requirements-dataset.txt；将所选解释器的绝对路径用于所有命令。先执行 material_dataset.py capabilities，再运行 examples/synthetic-materials/demo.py --output <全新目录> --approve-synthetic 并检查 receipt.json。此标志只模拟合成审核，不证明真实人工审阅或科研准确率。
+从候选安装根创建 Python 3.11+ venv，安装 requirements-dataset.txt；将所选解释器的绝对路径用于所有命令。先执行 material_dataset.py capabilities，再运行 examples/synthetic-materials/demo.py --output <系统临时目录下的全新子目录> --approve-synthetic 并检查 receipt.json。此标志只模拟合成审核，不证明真实人工审阅或科研准确率。
 
 自己的 PDF 用 public_pdf_extract.py 绑定可替换 regex 配置生成候选，再 prepare、逐字段人工核对请求、stage、授权 commit、export。详细命令见手册，禁止复制合成批准标志为生产审核捷径。
 
@@ -48,3 +48,5 @@ requirements_ref = {"relative_path": "requirements.json", "size_bytes": len(raw)
 ```
 
 这段仅构建真实 ArtifactRef，不自动发请求或代表正式 trial 已开放 export。验收必须分别记录适配器执行、正式 trial 策略与返回工件来源。
+
+正式用户库必须位于安装目录的 `database/datasets/<id>`；合成 demo 的 output 使用系统临时目录中的全新子目录（Python 可用 `tempfile.gettempdir()` 获取）。dataset 门禁不支持任意外部持久目录，勿通过放宽门禁迁就路径。来源、提取与 prepared 可使用另建的合理目录，但仍遵守输出/来源重叠检查。

@@ -34,3 +34,5 @@
 CLI 已存在与工作台完成联验是不同状态。正式工作台 trial 只读路由有限，记录级读取、probe/expand/export 的适配器状态须看独立回执，不以命令存在代替联验。
 
 历史与候选变更见 [CHANGELOG](CHANGELOG.md)。许可为 [GPL v3](LICENSE)。
+
+正式用户库必须位于安装目录的 `database/datasets/<id>`；合成 demo 的 output 使用系统临时目录中的全新子目录（Python 可用 `tempfile.gettempdir()` 获取）。dataset 门禁不支持任意外部持久目录，勿通过放宽门禁迁就路径。来源、提取与 prepared 可使用另建的合理目录，但仍遵守输出/来源重叠检查。

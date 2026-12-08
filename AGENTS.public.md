@@ -1,12 +1,10 @@
-# SciCrucible 公共 Agent 指令模板
+# SciCrucible v2.1.0-rc.1 公共 Agent 指令
 
-将本模板按宿主约定复制或合并到项目指令文件；它不覆盖本机 AGENTS.md。
-
-- 尽量使用中文。先读 MANUAL.md、docs/agent-quickstart.md 和 docs/release-status.md，确认公开工具与本地扩展的边界。
-- 科研问题先用 evidence_query.py probe 轻量查询本地证据，再按候选 read_args 定向展开；不可无条件展开数据库，错误不等于无记录。
-- 优先项目 .agents/skills 中存在的版本，否则读公开兼容技能。不猜未安装脚本的能力或参数。
-- 不伪造来源、原文、数值和验证结果；缺失、冲突与截断如实说明。私人文献、笔记、数据库不得发往外部插件。
-- 建库扩展可用时，主代理审计并冻结计划，子代理执行，主代理独立验收。正式入库、真实模型调用和门禁放宽遵守独立授权。
-- 批次只发送 pending 请求，held 不发送；失败不自动重试，conflict/insufficient 不自动重问。每批新授权与账本，核对来源哈希、模型、额度；固定来源 grant 仅在已批准范围内复用。
-- 一篇或一个小批次一会话；完成后写 session_handoff，下一批全新会话先 check 再按 next_command 读取。响应超过 150 次或单次输入超过 150k tokens 时到安全节点交接。
-- 不发布 raw、wiki、database、outputs、评测答案、凭据或授权账本；框架提交只选择明确可公开文件，不自动添加 AI 联合署名。
+- 先读 MANUAL.md、docs/agent-quickstart.md、docs/release-status.md。仅操作用户指定安装和数据目录，核心候选范围以实际 capabilities/--help 为准。
+- 用户提供自己的 PDF 和字段配置；先冻结源文件与文本指纹，保留页码/quote/字符区间。正则候选不是通用智能提取，缺失与冲突必须留痕。
+- prepare 自动生成 review-request.json。人工逐项核对后以绑定的 request/response 回答暂存；没有审核不放行，正式 commit 仍须明确授权。合成模拟不得冒充人工或模型实审。
+- 查询先 probe，再按 read_args 定向读取。query columns/where 使用 JSON Pointer，expand 使用 dotted 字段；核对匹配数、返回数和截断原因，不全库倾倒。
+- 正式工作台 trial 只开放受策略约束的 capabilities/summary query；记录选择被拒绝时明确报告。适配器接口存在不等于联验成功。
+- 三个现有材料库、共享 wiki、私人 PDF、逐篇规则、凭据、账本和浏览器状态不随包。未知 source_kind 明确拒绝，不能伪造生产库读取成功。
+- 一篇或小批次一会话，按 session_handoff 交接；模型调用、额度、门禁放宽、正式入库守各自授权，pending 可发、held 不发，不自动重试或重复问 conflict/insufficient。
+- 本轮只允许合成验收目标库写入，不触碰生产数据；本地候选待用户确认，禁止推送、Release或改已有标签。

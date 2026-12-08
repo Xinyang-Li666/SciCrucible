@@ -1,13 +1,16 @@
 """Behavior tests for bounded, local SciCrucible evidence lookup."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence_query
@@ -94,15 +97,111 @@ class EvidenceQueryTests(unittest.TestCase):
                                       self.root, self.config, self.catalog)
         self.assertEqual(result["candidates"], [])
 
-    def _cli(self, args):
+    def _cli_args(self, args):
         config = self.root / "config.json"
         config.write_text(json.dumps(self.config), encoding="utf-8")
-        cache = self.root / ".kiro" / ".evidence_cache"
-        cache.mkdir(parents=True, exist_ok=True)
-        (cache / "catalog.json").write_text(json.dumps(self.catalog), encoding="utf-8")
+        return ["--root", str(self.root), "--config", str(config), *args]
+
+    def _write_cache(self, contents):
+        path = self.root / ".kiro" / ".evidence_cache" / "catalog.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents, encoding="utf-8")
+        return path
+
+    def _cli(self, args):
+        self._write_cache(json.dumps(self.catalog))
         return subprocess.run([sys.executable, str(Path(evidence_query.__file__)),
-                               "--root", str(self.root), "--config", str(config), *args],
-                              capture_output=True, timeout=15)
+                               *self._cli_args(args)], capture_output=True, timeout=15)
+
+    def _main(self, args):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.object(sys, "argv", ["evidence_query.py", *self._cli_args(args)]):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                code = evidence_query._main()
+        return code, json.loads(stdout.getvalue() or stderr.getvalue())
+
+    def test_read_only_probe_and_expand_find_new_source(self):
+        cached_contents = json.dumps(self.catalog)
+        cache = self._write_cache(cached_contents)
+        note = self.root / "wiki" / "UHTC" / "zirconocene.md"
+        note.write_text("# Zirconocene\nZirconocene is a metallocene.\n", encoding="utf-8")
+        with patch.object(Path, "replace", side_effect=PermissionError("read-only cache")):
+            code, result = self._main(["probe", "--query", "zirconocene"])
+            self.assertEqual(code, 0, result)
+            candidate = next(item for item in result["candidates"] if item["path"].endswith(note.name))
+            code, result = self._main(candidate["read_args"])
+        self.assertEqual(code, 0, result)
+        self.assertIn("Zirconocene is a metallocene.", result["content"])
+        self.assertEqual(cache.read_text(encoding="utf-8"), cached_contents)
+        self.assertEqual(list(cache.parent.iterdir()), [cache])
+
+    def test_probe_continues_when_cache_creation_is_denied(self):
+        cached_contents = json.dumps(self.catalog)
+        cache = self._write_cache(cached_contents)
+        original_open = Path.open
+
+        def open_without_cache_writes(path, mode="r", *args, **kwargs):
+            if path.parent == cache.parent and any(flag in mode for flag in "wax"):
+                raise PermissionError("read-only cache")
+            return original_open(path, mode, *args, **kwargs)
+
+        with patch.object(Path, "open", open_without_cache_writes):
+            code, result = self._main(["probe", "--query", "ZrC-1"])
+        self.assertEqual(code, 0, result)
+        self.assertTrue(any(item.get("record_id") == "ZrC-1" for item in result["candidates"]))
+        self.assertEqual(cache.read_text(encoding="utf-8"), cached_contents)
+        self.assertEqual(list(cache.parent.iterdir()), [cache])
+
+    def test_expand_refreshes_stale_catalog_and_reports_refresh(self):
+        self._write_cache(json.dumps(self.catalog))
+        source = next(s for s in self.catalog["sources"] if s["kind"] == "wiki")
+        note = self.root / source["path"]
+        note.write_text("# Changed\nUpdated evidence.\n", encoding="utf-8")
+        code, result = self._main(["expand", "--source-id", source["id"]])
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result["source_id"], source["id"])
+        self.assertNotEqual(result["fingerprint"], source["sha256"])
+        self.assertTrue(result["catalog_refreshed"])
+        self.assertIn("Updated evidence.", result["content"])
+
+    def test_expand_with_missing_cache_uses_source_and_selector(self):
+        source = next(s for s in self.catalog["sources"] if s["kind"] == "database")
+        code, result = self._main(["expand", "--source-id", source["id"],
+                                   "--record-id", "HfC-1", "--columns", "test.duration_s"])
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result["fingerprint"], source["sha256"])
+        self.assertEqual(len(result["records"]), 1)
+        self.assertEqual(result["records"][0]["test.duration_s"], 90)
+        self.assertFalse((self.root / ".kiro").exists())
+
+    def test_explicit_build_reports_cache_permission_error(self):
+        with patch.object(Path, "replace", side_effect=PermissionError("read-only cache")):
+            code, result = self._main(["build"])
+        self.assertEqual(code, 2, result)
+        self.assertEqual(result["error"]["code"], "command_failed")
+        self.assertIn("read-only cache", result["error"]["message"])
+
+    def test_probe_reports_other_cache_write_errors(self):
+        with patch.object(Path, "replace", side_effect=OSError("cache write failed")):
+            code, result = self._main(["probe", "--query", "HfC"])
+        self.assertEqual(code, 2, result)
+        self.assertEqual(result["error"]["code"], "command_failed")
+        self.assertIn("cache write failed", result["error"]["message"])
+
+    def test_expand_reports_corrupt_cache(self):
+        self._write_cache("{broken")
+        source = next(s for s in self.catalog["sources"] if s["kind"] == "wiki")
+        code, result = self._main(["expand", "--source-id", source["id"]])
+        self.assertEqual(code, 2, result)
+        self.assertEqual(result["error"]["code"], "command_failed")
+
+    def test_expand_reports_corrupt_source_without_refresh(self):
+        self._write_cache(json.dumps(self.catalog))
+        source = next(s for s in self.catalog["sources"] if s["kind"] == "database")
+        (self.root / source["path"]).write_text("{broken", encoding="utf-8")
+        code, result = self._main(["expand", "--source-id", source["id"], "--record-id", "HfC-1"])
+        self.assertEqual(code, 2, result)
+        self.assertEqual(result["error"]["code"], "invalid_json")
 
     def test_probe_read_args_execute_exact_record_without_json_filter(self):
         result = evidence_query.probe("ZrC-1", self.root, self.config, self.catalog)

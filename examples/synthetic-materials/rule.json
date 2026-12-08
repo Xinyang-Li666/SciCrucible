@@ -1,0 +1,3 @@
+{
+  "pattern": "Sample (?P<label>SYN-A) had rate (?P<value>[0-9.]+) (?P<unit>um/s) at (?P<temperature>[0-9.]+) K\\."
+}

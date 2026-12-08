@@ -1,86 +1,92 @@
-# SciCrucible v2.0.1 用户手册
+# SciCrucible v2.1.0-rc.1 用户手册
 
-> 科学智能知识库：从文献摄入—知识分析—科学讨论—学术写作的全闭环。
+本手册针对本地隔离候选。它未公开推送；先查看 [发布状态](docs/release-status.md)，不要把旧版公开 main 与本候选混用。
 
-本手册区分公开工具与本地进阶扩展。首先阅读 [发布状态](docs/release-status.md)。
+## 安装、Python 与数据目录
 
-## 安装与目录
+解压候选到自己的安装目录，在该目录执行（Windows PowerShell）：
 
-```bash
-git clone git@github.com:Xinyang-Li666/SciCrucible.git
-cd SciCrucible
-python --version
+```powershell
+py -3.11 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements-dataset.txt
+.venv/Scripts/python.exe -B scripts/material_dataset.py --help
+.venv/Scripts/python.exe -B scripts/material_dataset.py capabilities
 ```
 
-建议 Python 3.11+。所有命令均从仓库根目录执行；不需要在根目录内再建立一层 SciCrucible。Agent 应能读取 Markdown 技能并调用本地脚本。项目技能位于 `.agents/skills/`，Agent 的配置见 [接入指南](docs/agent-quickstart.md)。
+其他平台使用 Python 3.11+ 的 `python -m venv .venv` 与 `.venv/bin/python`。核心 PDF 依赖为 PyMuPDF；包管理安装本身需要网络，核心数据流程可离线执行。选定同一个绝对 Python 路径供 CLI 和工作台使用，避免宿主 Python 缺依赖。
 
-不同 Agent 按相同来源与授权契约接入，不需要把项目限定为单一宿主。
+数据库根目录由每次 `--dataset` 显式指定。原始 PDF、冻结文本、prepared、stage、export 使用明确且相互隔离的目录，输出选全新目录，不覆盖历史运行；输出路径还受来源重叠和工作台 artifact_root 约束。三个现有材料库与共享 wiki 不随包，不能把本地已有科研数据当作新安装附带内容。
 
+## 合成验收与自己的 PDF 候选提取
 
-根目录包含 README、MANUAL、兼容技能与 scripts；运行时知识分别保存在 `raw/`、`wiki/`、`brainstorming/`、`database/` 等本地目录。它们不随框架发布。课题项目目录与知识库平级，使用 `../projects/<课题>/{data,figures,draft,notes}/`。
-
-期刊评级表需要 `openpyxl`，PDF 解析需要 `pymupdf`；下载依赖见下方专节。SciMaster CLI 为文献发现的可选集成，凭据保存在本地。
-
-## 配置研究方向
-
-读取你所用 Agent 的项目指令。可参考 [AGENTS.public.md](AGENTS.public.md) 写入自己的 AGENTS.md。替换课题名称与本机路径，保留来源、授权和错误处理规则。按需配置发现技能中的 weekly.yaml、期刊评级表与下载工具。不要上传私人论文、笔记、数据库、API Key、运行账本或评测答案。
-
-## 文献摄入
-
-将新 PDF 放入 `raw/new-papers/`，先做本地预检：
-
-```bash
-python -B scripts/ingest_prepare.py raw/new-papers/
+```text
+python -B examples/synthetic-materials/demo.py --output <全新验收目录> --approve-synthetic
 ```
 
-Windows 可使用 `scripts/forge-ingest.ps1`，Bash 可使用 `scripts/forge-ingest.sh`。预检生成 `.kiro/.ingest_cache/` 中的 manifest、缓存文本与报告。ready 仅表示自动检查完成；needs_review、error 必须核对。DOI 候选、页数与稀疏文本警告不能代替人工确认。预检不会完成 wiki 编译或自动移动原始论文。
+脚本生成合成 PDF，检验待审导出为零、显式模拟批准后导出一条、重复提交不重复，并生成 receipt.json。`--approve-synthetic` 是合成验收模拟，不是真实人工审阅，禁止用于替代生产审核。不加该标志时停在 awaiting_human_review，生成 human-response-template.json 与 prepared/review-request.json，供逐项人工填写。
 
-随后让 Agent 读取 `forge-ingest/SKILL.md`，执行内容核对、笔记编译、索引维护与归档。文献页写入 `wiki/<课题>/literature/`，共享同一机制的知识合并到中颗粒度概念页，通用机制写入 `wiki/通用/`，用双链互联，增量追加而非覆盖。
+自己的 PDF 可先运行：
 
-## 本地查询与科研讨论
-
-先轻量探测：
-
-```bash
-python -B scripts/evidence_query.py probe --query "材料 性质 机制"
+```text
+python -B scripts/public_pdf_extract.py --pdf <自己的PDF> --rule <rule.json> --output-dir <新提取目录>
 ```
 
-probe 会刷新轻量目录，无需先 build。最多输出 5 个候选、合计默认 1600 字符；对相关候选优先原样采用其 `read_args`，再运行 expand。数据库只选择所需记录、字段和数量；记录 ID 使用可重复的 `--record-id`，字段使用 `--columns`。`--where` 是 JSON 精确匹配，不是 SQL。先用 `expand --help` 核对参数。
+rule.json 的 pattern 为可替换正则，需命名组 label/value/unit/temperature；合成示例不适用于任意版式。输出 raw.json、evidence.json、冻结 source/paper.pdf 与 paper.txt，以及带 physical_page/start/end/quote 的 source-locations.json。它们只是候选和来源定位，必须逐字段人工核对；再按下面 prepare 流程处理。不要把零匹配、缺证或冲突当作通过。
 
-必须区分匹配数、返回数与截断原因。错误不是无记录，空候选只表示本地未匹配。回答给出笔记路径/行号或记录定位。相同问题且证据指纹未变时复用已读证据；新增条件或证据不足才继续检索。私人内容不发送到外部插件。
+## 用自己的 PDF 与字段配置建库
 
-## 知识分析、科学讨论与学术写作
+本候选核心命令为 init、template、prepare、stage、commit、export、query、capabilities；以实际 `--help` 为准。prepare 自动生成 review-request.json，不需要另外猜造 review-request 子命令。
 
-按对应技能使用 forge-search、forge-think、forge-writing、forge-todo、forge-health。写作先梳理证据与大纲，再逐段起草并核对引用；缺失证据明确标记。主动发现/每周更新依赖可选检索与下载工具，工具失败如实报告，不宣称检索无结果。
+1. 预检 PDF：`python -B scripts/ingest_prepare.py <自己的PDF>`。预检仅给页数/文本/DOI警告，不代表已提取科学事实。固定 PDF 和解析文本哈希、解析版本、文档/snapshot ID。
+2. 配置领域 profile（目标性质、单位、关键条件、可空性）和 mapping（原字段 JSON Pointer）。examples/synthetic-materials 中的配置只说明合成样例，不是任意领域的科学标准。
+3. 准备提取 JSON 与 evidence：逐字段 quote 必须能在冻结文本中回放，绑定 documents、parse_snapshots、evidence、coverage_scopes。先人工定位，不能猜值；图内取值或未知规则不自动放行。
+4. 运行 prepare，保留原输入、profile、mapping 与证据绑定：
 
-## 进阶材料建库：本地扩展工作流
-
-**本节是接入契约，完整管线尚未公开，不是克隆后即可执行的操作教程。** 查看 [发布状态](docs/release-status.md)，确认实现与领域配置可用后才执行。
-
-主入口为 forge-db：审计 → 冻结计划 → 子代理执行 → 主代理独立验收 → 授权停点。forge-extract 负责冻结文献与逐字段证据绑定；领域 profile 定义性质、单位、关键条件和可空性，mapping 绑定原字段。流程为 prepare → gate/复核 → stage → 显式 commit → export。stage 不等于正式入库，离线测试不等于真实科研准确性。
-
-复核由 review-cycle 生成请求，只发送 pending-requests.json；held-requests.json 不发送。用 review-cycle-finish 合并回答并暂存。模型失败不自动重试；conflict/insufficient 不自动重问，查原文或隔离。字段、来源或配置变更要重新核对指纹和复核适用性。
-
-固定来源集的常驻 grant 须经用户明确批准，可在范围内跨篇复用；每批仍需新的授权文件与账本，核对来源哈希、模型、额度和 grant 指纹。宿主审批、门禁放宽与每次正式入库授权分别遵守。进阶批次按适用的 batch_check 子命令检查 prepared、cycle、auth、regions；cataloged 只按提示修复一次，uncataloged/checker_failed 停报。
-
-MP 计算数据使用独立来源适配，不能当作实验事实或按同化学式自动匹配样品。Key 仅从本地凭据或 MP_API_KEY 环境变量读取；缺记录、缺字段、null、0 与失败分别留痕，不自动翻页、重试或入库。
-
-## 会话交接与验证
-
-一篇文献或一个小批次一会话。完成后编写符合脚本 schema 的输入，运行 `python -B scripts/session_handoff.py write --input <输入JSON> --output <新交接文件>`，绑定完成工件哈希、范围、授权引用、阻塞项与 next_command。脚本不推断批次状态。
-
-下一批开启全新会话，不 resume/fork，先运行：
-
-```bash
-python -B scripts/session_handoff.py check --handoff <交接文件>
+```text
+python -B scripts/material_dataset.py prepare --input <提取JSON> --profile <profile.json> --mapping <mapping.json> --evidence <evidence.json> --source-root <来源根> --output-dir <新准备目录>
 ```
 
-通过后只读取 next_command 所需文件。响应超过 150 次或单次输入超过 150k tokens 时到安全节点交接。代码改动后运行相关检查及全量 unittest，与实际基线比较；发布状态已列出当前限制，不将失败隐藏为通过。
+5. 人工读取 prepared 与 review-request.json，逐问题核对原文、条件、单位、来源及覆盖范围。按请求契约保存 request/response 回答，保持 request_id、payload_sha256、问题与 evidence_ids 一致；supported、conflict、insufficient 如实记录。没有 reviews 不等于默认批准。人工审阅不是模拟模型调用，也不自动构成入库授权。
+6. 暂存并核对 accepted/quarantined/excluded 和原因：
 
-## DOI 全文与补充材料下载
+```text
+python -B scripts/material_dataset.py stage --prepared <准备目录> --reviews <reviews.json> --output-dir <新暂存目录>
+```
 
-使用 `/forge-download`，或由 Agent 读取 `.agents/skills/forge-download/SKILL.md`。安装 HTTP/PDF 依赖：`python -m pip install requests pymupdf`；浏览器功能另需 `python -m pip install playwright`。默认使用本机 Edge；未安装时自行安装 Edge，或按 Playwright 文档配置浏览器。
+7. 获明确授权后在新库初始化并提交，使用当前 catalog 指纹，勿覆盖已有库：
 
-`python -B scripts/download_papers.py --dois <清单.txt> --dry-run` 仅列计划；`--check` 会联网检查出口与订阅权限，不能与 dry-run 合用。实际下载前确认访问授权。默认正文到 `raw/new-papers/`，日志到 `outputs/downloads/`，SI 单独放入正文目录下的 `SI/`。支持 `--out`、`--state` 自定义路径。
+```text
+python -B scripts/material_dataset.py init --dataset <新库根> --dataset-id <名称> --profile-version <版本>
+python -B scripts/material_dataset.py commit --batch <暂存目录> --dataset <库根> --expected-catalog-sha256 <当前指纹>
+python -B scripts/material_dataset.py export --dataset <库根> --requirements <筛选JSON> --output-dir <新导出目录>
+```
 
-Elsevier 仅从环境变量 `ELSEVIER_API_KEY` 读取密钥，无内嵌回退；Unpaywall 需要 `UNPAYWALL_EMAIL`，未配置时跳过并说明。浏览器会话 `.browser-profile/` 含登录态，必须留在本地。浏览器功能按宿主实际权限审批，不要求放宽整个会话。详细 CLI 与路由见 [下载手册](docs/paper-download.md)。
+入库会重新检查来源/回执/catalog；失败应保留原状态，不能通过放宽门禁求通过。导出只交付符合条件的记录；空结果不是批准待审记录的理由。requirements 使用 JSON Pointer→精确值，不能视为 SQL 或任意表达式。
+
+## 定向查证与查询
+
+先 `python -B scripts/evidence_query.py probe --query "问题"`，采用相关候选 read_args；不要猜 source ID 或全库展开。expand 的字段路径使用 dotted 形式。数据库 query 的 columns/where 使用 JSON Pointer，例如 `/record_id`，where 是 JSON 对象精确匹配。不可互换两种路径语法。
+
+```text
+python -B scripts/material_dataset.py query --dataset <库根> --record-id <ID> --columns /record_id --where {} --limit 5 --max-chars 3000
+```
+
+记录 ID、匹配数、返回数、截断原因都要核对。错误不是无数据，未支持 source_kind 必须报错，不能伪装成成功读取现有生产库。证据页/行或字符区间用于回查原 PDF，不能以汇总值替代逐字段来源。
+
+## 工作台接入边界
+
+正式适配器是 SciCrucibleClient.execute，MCP 外层是 SciCrucibleTools。绑定项 knowledge.scicrucible_project_root 指向安装根，knowledge.scicrucible_python 指向该虚拟环境 Python；同时配置允许的数据库/来源/工件目录，不能只改根路径就声称联通。
+
+trial 的 first_release_bound_read 只开放 capabilities/query，且正式策略限制 summary query；记录选择可能 ACCESS_DENIED。probe/expand/export 属于客户端适配器路径，不代表 trial 端全部开放。export 适配器要求 requirements_ref ArtifactRef，且 output_dir 位于允许的 artifact_root。精确调用例与联验状态以接入指南/回执为准。
+
+## 外部服务何时配置
+
+人工离线路径不需要模型服务。真实自动提取/复核前先核候选是否支持该入口，再配置模型提供方、凭据、授权与预算；本候选不发布完整 collection/MP/实验模型写入管线。不得把未支持路径自动补装或转生产库。
+
+下载工具可选安装 requests、pymupdf；浏览器另需 playwright 和本机浏览器。Elsevier 使用 ELSEVIER_API_KEY，Unpaywall 使用 UNPAYWALL_EMAIL，缺失明确跳过或拒绝；见 [下载手册](docs/paper-download.md)。期刊表读取可选 openpyxl，发现工具按需配置，不是本地建库前置。
+
+## 会话、授权与验证
+
+一篇/小批次一会话，完成后用 session_handoff.py write 留交接；下一批全新会话先 check 再读 next_command。模型调用、额度、门禁放宽、正式入库各守授权；只发送 pending，不发 held，失败不自动重试，conflict/insufficient 不自动重问。本次只允许合成验收入库，不授权生产数据写入。
+
+测试和工作台联验分开报告。尚未取得实际回执的步骤保持未联验。最终本地候选供用户确认；禁止推送、创建 Release 或修改现有标签。

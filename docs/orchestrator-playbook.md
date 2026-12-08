@@ -43,7 +43,7 @@
 1. 每步骤边界跑 `batch_check.py`（check-prepared / check-cycle / check-auth / check-regions）。
 2. 每批新账本、新授权；**同一请求换模型跑两臂必须分账本**（task_id 相同、任务哈希不同会撞账本）。
    首次真实发送前零调用检查领域共用 profile/mapping 的 adapter 小样本，配置指纹未变跨篇复用。
-3. 收集流 prepared 的 `source_root`=项目根 → 下游输出目录全部放项目外（`D:\科研\scicrucible-ab\`）。
+3. 收集流 prepared 的 `source_root`=项目根 → 下游输出目录全部放项目外（`.-ab\`）。
 4. `--prepared` 传**目录**（含 prepared.json 的那层），不是文件。
 5. 命令参数写全：`--typed-input --profile <profile> --mapping <mapping>`、`--render-pdf-regions`、`--programmatic-coverage`。
 6. 不自动重试；conflict/insufficient 不重问；`held-requests.json` 不发；失败如实记录。

@@ -1,0 +1,16 @@
+{
+  "rows": "/records",
+  "snapshot": "/snapshot_id",
+  "identity": {
+    "label": "/identity/label",
+    "temperature_K": "/identity/temperature_K",
+    "origin": "/origin"
+  },
+  "properties": {
+    "rate": {
+      "value": "/rate/value",
+      "unit": "/rate/unit",
+      "basis": "length_per_time"
+    }
+  }
+}

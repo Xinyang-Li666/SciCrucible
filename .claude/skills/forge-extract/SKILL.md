@@ -4,7 +4,7 @@ description: 通用实验数据提取框架 — 首次 Q&A 配置向导 → 小�
 
 # /forge-extract — 通用实验数据提取
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\`
+> **SciCrucible 根目录**: `.\`
 
 从文献中提取实验数据，构建结构化 JSON 数据库。**跨领域通用** — 不限于烧蚀，可用于氧化、力学、热学、电化学等任意实验类型。
 
@@ -245,7 +245,7 @@ database/configs/<dataset-name>-fields.md   ← 字段填写指南（LLM 提取�
 用配置中的关键词 + `--limit 5` 做精简检索：
 
 ```bash
-cd D:/科研/SciCrucible/raw/search-results
+cd ./raw/search-results
 sci search "<queries[0]>" --limit 5 --mode ultra_low --year-from <year_from> --year-to <year_to>
 sci search "<queries[1]>" --limit 5 --mode ultra_low --year-from <year_from> --year-to <year_to>
 sci search "<queries[2]>" --limit 5 --mode ultra_low --year-from <year_from> --year-to <year_to>
@@ -339,7 +339,7 @@ sci usage
 读取 `search.queries[]`，逐条检索：
 
 ```bash
-cd D:/科研/SciCrucible/raw/search-results
+cd ./raw/search-results
 # 对每条 query:
 sci search "<query>" --limit <search.limit_per_query> --mode <search.mode> --year-from <search.year_from> --year-to <search.year_to>
 ```
@@ -400,7 +400,7 @@ print(f'\nDOI_SET={json.dumps(list(processed))}')
 
 ```bash
 # 提取已确认的 DOI → 批量下载
-scansci-pdf batch raw/search-results/dois_extract.txt --output D:/科研/SciCrucible/raw/extract/papers/ --strategy legal_only
+scansci-pdf batch raw/search-results/dois_extract.txt --output ./raw/extract/papers/ --strategy legal_only
 ```
 
 输出成功/失败清单。

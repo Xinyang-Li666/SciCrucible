@@ -1,25 +1,50 @@
-# Agent 接入指南
+# v2.1.0-rc.1 Agent 接入与验证
 
-先读 [发布状态](release-status.md) 与 [用户手册](../MANUAL.md)。本次仅公开安全独立工具和文档；进阶建库的完整实现仍待发布审计。
+先读 [手册](../MANUAL.md) 与 [发布状态](release-status.md)。此为本地候选，不是已公开版本；三个生产材料库与共享 wiki 均不随包。
 
-## 最小接入
+## 独立安装验证
 
-1. 从仓库根目录工作，读取 [公共指令模板](../AGENTS.public.md)，再读取所用宿主的项目指令。项目规则优先于用户目录的旧版同名技能。
-2. 读取 `.agents/skills/<技能>/SKILL.md` 中的项目技能；缺失时停止并说明。斜杠命令是宿主约定，其他 Agent 可直接读取技能后执行，不要求支持同名命令。
-3. 先按发布状态确认脚本实际存在，再执行 CLI；参数以 `python -B scripts/<脚本>.py --help` 为准。不要把本地扩展文档当作已安装实现。
+从候选安装根创建 Python 3.11+ venv，安装 requirements-dataset.txt；将所选解释器的绝对路径用于所有命令。先执行 material_dataset.py capabilities，再运行 examples/synthetic-materials/demo.py --output <全新目录> --approve-synthetic 并检查 receipt.json。此标志只模拟合成审核，不证明真实人工审阅或科研准确率。
 
-## 按任务进入
+自己的 PDF 用 public_pdf_extract.py 绑定可替换 regex 配置生成候选，再 prepare、逐字段人工核对请求、stage、授权 commit、export。详细命令见手册，禁止复制合成批准标志为生产审核捷径。
 
-| 任务 | 入口 |
-|---|---|
-| PDF 摄入预检 | `scripts/ingest_prepare.py`，之后按 forge-ingest 编译知识 |
-| 科研问题查本地证据 | `scripts/evidence_query.py probe --query "问题"`，采用候选 read_args 定向读取 |
-| 写作/讨论/维护 | 对应 forge-writing / forge-think / forge-health 技能 |
-| 新领域建库/继续批次 | 完整本地扩展可用时采用 forge-db；未发布实现不自动补装 |
-| 下一批接管 | 先 `scripts/session_handoff.py check --handoff <路径>` |
+## 工作台绑定
 
-主代理负责带证据审计、写死执行范围的计划与独立验收；子代理严格按计划执行，到停止条件即停。新批次使用全新会话，通过文件交接，不无限继承历史上下文。
+正式客户端为 SciCrucibleClient.execute，MCP 封装为 SciCrucibleTools。knowledge.scicrucible_project_root 指向安装根；knowledge.scicrucible_python 指向该安装的虚拟环境解释器。数据库路径、来源根与 artifact_root 必须按官方绑定契约配置，不能指向原研究目录或放宽路径边界。
 
-模型调用、额度、门禁放宽及正式入库均受各自授权边界约束；常驻 grant 不是无限授权。只发送 pending，不发 held，失败不自动重试，冲突和证据不足不自动重问。输出文件摘要与定向字段，不倾倒完整数据库或长日志。
+通用客户端配置示意（替换占位符为自己的绝对路径，合并到宿主已有配置）：
 
-验证时区分预检通过、代码测试通过、来源复核通过与正式入库。引用真实文件、记录和原文定位，不编造数字或运行结果。私人 PDF、数据库和笔记不得发往外部插件。
+```json
+{"knowledge":{"scicrucible_project_root":"<安装根>","scicrucible_python":"<虚拟环境Python>","scicrucible_source":"<安装根>/wiki"}}
+```
+
+source 仅用于根目录后备推导，显式 project_root 优先。trial 的项目 pin 另用以下结构，须合并到正式项目注册表；它不是完整独立配置文件：
+
+```json
+{"evidence":{"root":"<安装根>","dataset":"database/datasets/<库名>","python":"<虚拟环境Python>"}}
+```
+
+trial 的 dataset 为相对 root 的路径，客户端 dataset 请求使用明确库路径。改配置后先检查 capabilities，再在允许的项目 pin 下发 summary query。若库不在允许路径、source_kind 未支持或策略拒绝，停止并报告，不能改成生产库求通过。
+
+trial 正式入口 first_release_bound_read 的只读路由为 capabilities/query，策略仅允许 summary query；带记录选择可能返回 ACCESS_DENIED。probe/expand/export 属于适配器路径，未有实际回执前一律标未联验。export 适配器需要 requirements_ref 为 ArtifactRef，且 output_dir 在允许 artifact_root 内。
+
+数据库 query 的 columns 与 where 使用 JSON Pointer；evidence_query expand 使用 dotted 路径。候选 read_args 优先原样使用，不猜 source ID。响应必须核对 status、返回/匹配数、截断和来源定位。
+
+## Agent 工作纪律
+
+读取项目 .agents/skills 中同名技能，技能不能扩大本候选 CLI 支持范围。主代理冻结审计与执行计划，执行者按范围操作，主代理独立验收。失败与未支持源类型如实报告，不修改生产库、不外发私人证据、不将命令存在写成联验通过。
+
+## 客户端 export 的工件引用
+
+适配器请求遵循 `llm-mc-scicrucible-request/1.0` 契约、action `export`、artifact_root 与 payload。payload 包含 route `dataset`、dataset、requirements_ref 和 output_dir。requirements_ref 的 relative_path、size_bytes、sha256、media_type 必须指向本次 artifact_root 下真实 requirements.json；字节数和摘要由真实文件计算，不能复制占位摘要。output_dir 也须位于该 artifact_root 内且为新目录。
+
+```python
+from pathlib import Path
+import hashlib
+p = Path("<本次artifact_root>") / "requirements.json"
+raw = p.read_bytes()
+requirements_ref = {"relative_path": "requirements.json", "size_bytes": len(raw),
+                    "sha256": hashlib.sha256(raw).hexdigest(), "media_type": "application/json"}
+```
+
+这段仅构建真实 ArtifactRef，不自动发请求或代表正式 trial 已开放 export。验收必须分别记录适配器执行、正式 trial 策略与返回工件来源。

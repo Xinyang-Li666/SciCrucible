@@ -1,0 +1,14 @@
+{
+  "schema_version": "materials-profile/1.0",
+  "profile_id": "synthetic-rate",
+  "profile_version": "1",
+  "allowed_properties": {
+    "rate": [
+      "um/s"
+    ]
+  },
+  "critical_fields": [
+    "/material_identity/temperature_K"
+  ],
+  "example_only": true
+}

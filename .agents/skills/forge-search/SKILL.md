@@ -4,7 +4,7 @@ description: 用自然语言查询科学知识库，返回综合分析答案，�
 
 # /forge-search — 知识查询
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— wiki/ 以此为基准。
+> **SciCrucible 根目录**: `.\` —— wiki/ 以此为基准。
 
 用自然语言查询知识库，返回综合分析答案。
 

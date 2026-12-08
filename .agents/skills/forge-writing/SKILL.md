@@ -6,7 +6,7 @@ description: 文献锚定型学术写作（IMRD 完整四段），三阶深挖 �
 
 文献锚定型学术写作的完整执行流程。覆盖 Introduction / Methods / Results / Discussion 四段 + Abstract / Conclusion。
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— 所有 wiki/、raw/ 路径以此为基准。
+> **SciCrucible 根目录**: `.\` —— 所有 wiki/、raw/ 路径以此为基准。
 
 ---
 
@@ -55,10 +55,10 @@ description: 文献锚定型学术写作（IMRD 完整四段），三阶深挖 �
 在进入正式写作流程前，检查风格校准档案是否存在：
 
 ```bash
-Test-Path "D:\科研\SciCrucible\references\style-profiles\style-profile.md"
+Test-Path ".\references\style-profiles\style-profile.md"
 ```
 
-- **如果存在** → 读取 `D:\科研\SciCrucible\references\style-profiles\style-profile.md` 的 **§1 风格指纹卡**，作为本次写作的风格目标。
+- **如果存在** → 读取 `.\references\style-profiles\style-profile.md` 的 **§1 风格指纹卡**，作为本次写作的风格目标。
 - **如果不存在** → 跳过风格校准，写作完成后可提醒用户建立档案。
 
 ---
@@ -164,7 +164,7 @@ Q4 | "可以分享的材料体系、关键合成参数、测试条件等 Methods
 执行三轮搜索：
 
 **第一轮 — 概念层**：
-- 读取 `D:\科研\SciCrucible\wiki\index.md` → 定位相关专题组
+- 读取 `.\wiki\index.md` → 定位相关专题组
 - 读取相关概念页（至少 2-3 个）→ 提取领域背景素材和机制解释
 
 **第二轮 — 文献脉络**：

@@ -4,9 +4,9 @@ description: 管理 brainstorming/todos.md 中的待办事项，支持列出、�
 
 # /forge-todo — 待办管理
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— brainstorming/ 以此为基准。
+> **SciCrucible 根目录**: `.\` —— brainstorming/ 以此为基准。
 
-管理 `D:\科研\SciCrucible\brainstorming\todos.md` 中的待办事项。
+管理 `.\brainstorming\todos.md` 中的待办事项。
 
 ## 文件格式
 

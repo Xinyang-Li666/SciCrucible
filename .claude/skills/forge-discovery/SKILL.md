@@ -1,4 +1,4 @@
-﻿---
+---
 description: 主动文献发现 — SciMaster 检索 → 去重 → 用户勾选 → 下载 → 摄入。当用户想搜新文献、说"帮我找X方向的论文"、"最近有什么关于Y的研究"、需要文献调研时触发，即使用户没有说/discovery
 ---
 
@@ -52,7 +52,7 @@ sci usage
 将用户输入分解为 3 个检索角度（同义词、上下位概念、不同侧重）。每个角度运行一次检索：
 
 ```bash
-cd D:/科研/SciCrucible/raw/search-results
+cd ./raw/search-results
 sci search "<角度1>" --limit <N> --mode low
 sci search "<角度2>" --limit <N> --mode low
 sci search "<角度3>" --limit <N> --mode low
@@ -69,7 +69,7 @@ sci search "<角度3>" --limit <N> --mode low
 ### Step B4 — 去重
 
 ```bash
-cd D:/科研/SciCrucible
+cd .
 python .claude/skills/forge-discovery/scripts/dedup.py raw/search-results/json/search-results-*.json --index wiki/literature_index.json --wiki-dir wiki
 ```
 

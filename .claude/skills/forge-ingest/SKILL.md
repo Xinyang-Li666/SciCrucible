@@ -6,16 +6,16 @@ description: 文献摄入 — 读取 PDF/文本，编译为结构化 wiki 页面
 
 读取原始文献文本，编译成结构化 wiki 页面。
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— 所有 wiki/、raw/、scripts/ 路径以此为基准。
+> **SciCrucible 根目录**: `.\` —— 所有 wiki/、raw/、scripts/ 路径以此为基准。
 
 ## 输入
 
-- **无参数**：执行 `bash D:\科研\SciCrucible\scripts\forge-ingest.sh` 提取 `D:\科研\SciCrucible\raw\new-papers\` 中所有 PDF 的文本，批量处理
+- **无参数**：执行 `bash .\scripts\forge-ingest.sh` 提取 `.\raw\new-papers\` 中所有 PDF 的文本，批量处理
 - **有参数**：指定文本文件路径或 PDF 路径（兼容单文件模式）
 
 ## 批量流程（无参数模式）
 
-1. **运行脚本**：执行 `bash D:\科研\SciCrucible\scripts\forge-ingest.sh` 提取 `D:\科研\SciCrucible\raw\new-papers\` 中所有 PDF 的文本
+1. **运行脚本**：执行 `bash .\scripts\forge-ingest.sh` 提取 `.\raw\new-papers\` 中所有 PDF 的文本
 2. **逐篇处理**：对每个提取的文本文件，执行以下步骤：
    - **识别元数据**：提取标题、作者、年份、期刊、DOI
    - **评估期刊质量**：对照 `journal-ratings.xlsx` 查询期刊评级（评级 1-4，1 为最高；含"顶级"标识）
@@ -51,7 +51,7 @@ description: 文献摄入 — 读取 PDF/文本，编译为结构化 wiki 页面
        - 文件名: 当前文件名
        - 摄入日期: 从文件修改时间或 `[新增: YYYY-MM-DD]` 标记推断
      - **注意**：文献页无 YAML frontmatter——DOI 是 `**DOI:** value` 格式，标题是 `# Title` 格式
-   - 更新 `D:\科研\SciCrucible\raw\references.bib`，追加 BibTeX 条目
+   - 更新 `.\raw\references.bib`，追加 BibTeX 条目
    - **按课题分类移动 PDF**：
      - 读取 `projects/` 目录名作为可用课题列表（排除 `shared/` 等公共目录）
      - 对每篇已摄入的 PDF，根据标题和摘要判断所属课题：
@@ -60,14 +60,14 @@ description: 文献摄入 — 读取 PDF/文本，编译为结构化 wiki 页面
        - **都不匹配** → `其他/`
      - 确保 `raw/papers/<课题>/` 子目录存在（不存在则创建）
      - 将 PDF 移动到 `raw/papers/<课题>/` 对应子目录
-4. **清理缓存**：删除 `D:\科研\SciCrucible\.kiro\.ingest_cache\` 中的临时文件
+4. **清理缓存**：删除 `.\.kiro\.ingest_cache\` 中的临时文件
 
 ## 单文件流程（有参数模式，兼容旧行为）
 
-1. 指定 PDF 路径时：先调用 `python D:\科研\SciCrucible\scripts\extract_pdf.py <pdf>` 提取文本
+1. 指定 PDF 路径时：先调用 `python .\scripts\extract_pdf.py <pdf>` 提取文本
 2. 指定 txt 路径时：直接读取文本
 3. 按单篇流程生成 wiki 页面
-4. 如果 PDF 在 `new-papers/` 中，摄入后按课题分类移动到 `D:\科研\SciCrucible\raw\papers\<课题>\`
+4. 如果 PDF 在 `new-papers/` 中，摄入后按课题分类移动到 `.\raw\papers\<课题>\`
 
 ## 文献页面格式
 

@@ -4,7 +4,7 @@ description: 围绕材料科学问题展开探索性对话，帮助理清思路�
 
 # /forge-think — 协作思考
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— wiki/、brainstorming/ 以此为基准。
+> **SciCrucible 根目录**: `.\` —— wiki/、brainstorming/ 以此为基准。
 
 围绕一个材料科学问题展开探索性对话，帮助你理清思路。
 

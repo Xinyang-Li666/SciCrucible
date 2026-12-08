@@ -4,13 +4,13 @@ description: 知识库健康检查 — 运行脚本 + LLM 专项诊断，覆盖�
 
 # /forge-health — 知识库健康检查
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— 所有 wiki/、raw/、scripts/ 路径以此为基准。
+> **SciCrucible 根目录**: `.\` —— 所有 wiki/、raw/、scripts/ 路径以此为基准。
 
 运行 forge-health.sh 脚本，并由 LLM 解读和修复发现的问题。
 
 ## 流程
 
-1. **运行脚本**：执行 `bash D:\科研\SciCrucible\scripts\forge-health.sh`
+1. **运行脚本**：执行 `bash .\scripts\forge-health.sh`
 2. **分析结果**：
    - 断链 → 判断是页面缺失（需创建）还是链接笔误（需修正）
    - 孤立页面 → 判断是概念确实独立，还是缺少入链（需在相关页面添加链接）

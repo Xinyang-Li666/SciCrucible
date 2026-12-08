@@ -54,7 +54,7 @@ sci usage
 
 ## Step 2 — 读取关键词配置
 
-从 `D:/科研/SciCrucible/.claude/skills/forge-discovery/config/weekly.yaml` 读取各课题关键词。
+从 `./.claude/skills/forge-discovery/config/weekly.yaml` 读取各课题关键词。
 
 如果 `weekly.yaml` 不存在或为空：
 1. 从 `wiki/index.md` 和项目页中自动提炼各课题关键词
@@ -70,7 +70,7 @@ sci usage
 每个课题的每个关键词 → `sci search --limit 10 --mode ultra_low`。
 
 ```bash
-cd D:/科研/SciCrucible/raw/search-results
+cd ./raw/search-results
 
 # 课题1: 超高温陶瓷
 sci search "UHTC oxidation resistance" --limit 10 --mode ultra_low
@@ -109,7 +109,7 @@ sci search "<最有前景方向3>" --limit 20 --mode low
 ### 5b — 去重
 
 ```bash
-cd D:/科研/SciCrucible
+cd .
 python .claude/skills/forge-discovery/scripts/dedup.py raw/search-results/json/search-results-*.json --index wiki/literature_index.json --wiki-dir wiki
 ```
 

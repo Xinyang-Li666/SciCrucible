@@ -21,11 +21,11 @@ Windows目录/单文件预检运行 `pwsh -File scripts/forge-ingest.ps1 -Source
 
 下方“运行脚本”统一使用上述入口；脚本只负责预检及提取，wiki编译仍由执行本技能的助手完成。`--extract-questions`是技能层可选参数，不传给预检脚本。
 
-> **SciCrucible 根目录**: `D:\科研\SciCrucible\` —— 所有 wiki/、raw/、scripts/ 路径以此为基准。
+> **SciCrucible 根目录**: `.\` —— 所有 wiki/、raw/、scripts/ 路径以此为基准。
 
 ## 输入
 
-- **无参数**：预检 `D:\科研\SciCrucible\raw\new-papers\` 中的 PDF；后续由执行助手逐篇核验并编译
+- **无参数**：预检 `.\raw\new-papers\` 中的 PDF；后续由执行助手逐篇核验并编译
 - **有参数**：指定文本文件路径或 PDF 路径（兼容单文件模式）
 
 ## 批量流程（无参数模式）
@@ -66,7 +66,7 @@ Windows目录/单文件预检运行 `pwsh -File scripts/forge-ingest.ps1 -Source
        - 文件名: 当前文件名
        - 摄入日期: 从文件修改时间或 `[新增: YYYY-MM-DD]` 标记推断
      - **注意**：文献页无 YAML frontmatter——DOI 是 `**DOI:** value` 格式，标题是 `# Title` 格式
-   - 更新 `D:\科研\SciCrucible\raw\references.bib`，追加 BibTeX 条目
+   - 更新 `.\raw\references.bib`，追加 BibTeX 条目
    - **源PDF处理**：默认保留原路径。只有用户明确要求归档/移动时才执行移动，并在移动前核对目标路径和同名文件；预检或编译成功本身不构成移动授权。
 4. **保留缓存**：默认保留逐页文本、JSON及预检清单供追溯，仅在用户要求时清理
 

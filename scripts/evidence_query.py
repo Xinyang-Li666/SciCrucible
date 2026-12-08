@@ -6,6 +6,8 @@ import hashlib
 import json
 import re
 import sys
+import uuid
+from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -363,6 +365,35 @@ def expand(source_id: str, root: Path, config: dict, catalog: dict, selector: di
             "selection": {"record_ids": sorted(requested_ids), "where": where, "columns": columns}}
 
 
+def _write_catalog(path: Path, catalog: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # On Windows tempfile may retry a denied creation while os.access reports writable.
+    temp_path = path.with_name(f"catalog.{uuid.uuid4().hex}.tmp")
+    stream = temp_path.open("x", encoding="utf-8")
+    try:
+        with stream:
+            json.dump(catalog, stream, ensure_ascii=False, indent=2)
+        temp_path.replace(path)
+    except BaseException:
+        with suppress(OSError):
+            temp_path.unlink(missing_ok=True)
+        raise
+
+
+def _expand_from_cache(source_id: str, root: Path, config: dict, path: Path, selector: dict) -> dict:
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return expand(source_id, root, config, build_catalog(root, config), selector)
+
+    result = expand(source_id, root, config, catalog, selector)
+    if result["status"] == "error" and result["error"]["code"] in {"source_unknown", "stale_catalog"}:
+        result = expand(source_id, root, config, build_catalog(root, config), selector)
+        if result["status"] == "ok":
+            result["catalog_refreshed"] = True
+    return result
+
+
 def _main() -> int:
     # JSON is a UTF-8 interface regardless of the Windows console code page.
     for stream in (sys.stdout, sys.stderr):
@@ -386,33 +417,27 @@ def _main() -> int:
     try:
         config = json.loads(args.config.read_text(encoding="utf-8"))
         catalog_path = args.root / ".kiro" / ".evidence_cache" / "catalog.json"
-        if args.command == "build":
+        if args.command in {"build", "probe"}:
+            # Rebuild from current sources so every probe can find additions.
             catalog = build_catalog(args.root, config)
-            catalog_path.parent.mkdir(parents=True, exist_ok=True)
-            temp = catalog_path.with_suffix(".tmp")
-            temp.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
-            temp.replace(catalog_path)
-            result = {"status": "ok", "catalog": str(catalog_path), "sources": len(catalog["sources"])}
-        else:
-            if args.command == "probe":
-                # Refresh local metadata on each new top-level lookup so additions are not missed.
-                # Only candidate snippets are returned to the model; corpus text stays local.
-                catalog = build_catalog(args.root, config)
-                catalog_path.parent.mkdir(parents=True, exist_ok=True)
-                temp = catalog_path.with_suffix(".tmp")
-                temp.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
-                temp.replace(catalog_path)
-                result = probe(args.query, args.root, config, catalog, args.limit)
+            try:
+                _write_catalog(catalog_path, catalog)
+            except PermissionError:
+                if args.command == "build":
+                    raise
+            if args.command == "build":
+                result = {"status": "ok", "catalog": str(catalog_path), "sources": len(catalog["sources"])}
             else:
-                catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-                try:
-                    where = json.loads(args.where)
-                except json.JSONDecodeError:
-                    print(json.dumps({"status": "error", "error": {"code": "invalid_where",
-                          "message": "--where requires a JSON object, not SQL. Prefer --record-id ID (repeat for multiple IDs); copy read_args from probe."}}), file=sys.stderr)
-                    return 2
-                result = expand(args.source_id, args.root, config, catalog,
-                                {"columns": args.columns, "where": where, "record_ids": args.record_id, "limit": args.limit})
+                result = probe(args.query, args.root, config, catalog, args.limit)
+        else:
+            try:
+                where = json.loads(args.where)
+            except json.JSONDecodeError:
+                print(json.dumps({"status": "error", "error": {"code": "invalid_where",
+                      "message": "--where requires a JSON object, not SQL. Prefer --record-id ID (repeat for multiple IDs); copy read_args from probe."}}), file=sys.stderr)
+                return 2
+            selector = {"columns": args.columns, "where": where, "record_ids": args.record_id, "limit": args.limit}
+            result = _expand_from_cache(args.source_id, args.root, config, catalog_path, selector)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["status"] == "ok" else 2
     except (OSError, ValueError, json.JSONDecodeError) as exc:
